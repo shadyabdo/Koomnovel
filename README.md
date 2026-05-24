@@ -18,3 +18,4 @@ View your app in AI Studio: https://ai.studio/apps/a069fd97-f642-4ada-a3d3-abfdd
 2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
 3. Run the app:
    `npm run dev`
+# Koomnovel
