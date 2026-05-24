@@ -1,0 +1,45 @@
+{
+  "entities": {
+    "Novel": {
+      "title": "Novel",
+      "description": "A novel or story published on the platform.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "Title of the novel" },
+        "description": { "type": "string", "description": "Synopsis of the novel" },
+        "coverImage": { "type": "string", "description": "URL to the cover image" },
+        "author": { "type": "string", "description": "Author name" },
+        "genres": { "type": "array", "description": "List of genres" },
+        "rating": { "type": "number", "description": "User rating" },
+        "views": { "type": "number", "description": "Total views" },
+        "status": { "type": "string", "enum": ["ongoing", "completed"], "description": "Publication status" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "author", "coverImage"]
+    },
+    "Chapter": {
+      "title": "Chapter",
+      "description": "A single chapter of a novel.",
+      "type": "object",
+      "properties": {
+        "novelId": { "type": "string", "description": "Reference to the parent novel ID" },
+        "title": { "type": "string", "description": "Chapter title" },
+        "content": { "type": "string", "description": "Markdown content of the chapter" },
+        "chapterNumber": { "type": "number", "description": "Chapter sequence number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["novelId", "title", "content", "chapterNumber"]
+    }
+  },
+  "firestore": {
+    "novels/{novelId}": {
+      "schema": "Novel",
+      "description": "Collection of all novels"
+    },
+    "chapters/{chapterId}": {
+      "schema": "Chapter",
+      "description": "Collection of all chapters (queried by novelId)"
+    }
+  }
+}

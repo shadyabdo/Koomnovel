@@ -1,0 +1,115 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Default Deny Catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Reusable primitives
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isAdmin() { 
+      return isSignedIn() && (
+        request.auth.token.email == 'shadyabdowd2020@gmail.com' || 
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    // 3. Validation Blueprints
+    function isValidNovel(data) {
+      return data.keys().hasAll(['title', 'author', 'coverImage']) &&
+             data.title is string && data.title.size() <= 250 &&
+             data.author is string && data.author.size() <= 150 &&
+             data.coverImage is string && data.coverImage.size() <= 1000 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 10000)) &&
+             (!('rating' in data) || (data.rating is number)) &&
+             (!('views' in data) || (data.views is number)) &&
+             (!('status' in data) || (data.status in ['ongoing', 'completed', 'مستمر', 'مكتمل']));
+    }
+
+    function isValidChapter(data) {
+      return data.keys().hasAll(['novelId', 'title', 'content', 'chapterNumber']) &&
+             data.novelId is string && isValidId(data.novelId) &&
+             data.title is string && data.title.size() <= 250 &&
+             data.content is string && data.content.size() <= 100000 &&
+             data.chapterNumber is number;
+    }
+
+    // 4. Collection Matches
+    match /novels/{novelId} {
+      allow read: if true; // Publicly readable
+      
+      allow create: if isAdmin() && 
+                    isValidNovel(incoming()) && 
+                    isValidId(novelId);
+      
+      allow update: if (isAdmin() && isValidNovel(incoming()) && incoming().diff(existing()).affectedKeys().hasAny(['title', 'description', 'author', 'coverImage', 'status', 'rating', 'genres', 'updatedAt']))
+                    || 
+                    // Targeted view increment by anyone (extremely robust checking only affected keys)
+                    (incoming().diff(existing()).affectedKeys().hasOnly(['views']));
+      
+      allow delete: if isAdmin();
+
+      // Nested chapters sub-collection
+      match /chapters/{chapterId} {
+        allow read: if true;
+        allow create: if isAdmin() && isValidChapter(incoming()) && isValidId(chapterId);
+        allow update: if isAdmin() && isValidChapter(incoming()) && incoming().novelId == existing().novelId;
+        allow delete: if isAdmin();
+      }
+    }
+
+    // Keep compatibility for root chapters just in case, but nested is primary
+    match /chapters/{chapterId} {
+      allow read: if true;
+      allow create: if isAdmin() && isValidChapter(incoming()) && isValidId(chapterId) && exists(/databases/$(database)/documents/novels/$(incoming().novelId));
+      allow update: if isAdmin() && isValidChapter(incoming()) && incoming().novelId == existing().novelId;
+      allow delete: if isAdmin();
+    }
+
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow write: if isOwner(userId);
+
+      match /reading_history/{novelId} {
+        allow read, write: if isOwner(userId);
+      }
+
+      match /favorites/{novelId} {
+        allow read, write: if isOwner(userId);
+      }
+    }
+
+    match /comments/{commentId} {
+      allow read: if true;
+      allow create: if isSignedIn() && request.auth.uid == incoming().userId;
+      allow update: if isSignedIn() && request.auth.uid == existing().userId && request.auth.uid == incoming().userId;
+      allow delete: if isSignedIn() && (request.auth.uid == existing().userId || isAdmin());
+    }
+
+    match /reactions/{pageId} {
+      allow read: if true;
+      allow create, update: if true; // Anyone can react (emoji increments)
+    }
+
+    match /admins/{userId} {
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow write: if false; // System/Manual only
+    }
+
+    match /_connection_test_/{docId} {
+      allow read: if true;
+    }
+  }
+}
