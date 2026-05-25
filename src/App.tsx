@@ -19,9 +19,9 @@ export default function App() {
 
   useEffect(() => {
     // Seed database only in development and during local testing.
-    if (import.meta.env.DEV) {
-      seedInitialData();
-    }
+    // if (import.meta.env.DEV) {
+    //   seedInitialData();
+    // }
   }, []);
 
   useEffect(() => {

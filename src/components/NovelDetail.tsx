@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { doc, getDoc, collection, query, getDocs, updateDoc, increment } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Novel, Chapter } from '../types';
-import { Star, Eye, Calendar, Book, Layers, ChevronLeft, Share2, User, Bell, BellOff, BookOpen, Clock, ArrowRight, Tag, MessageSquare } from 'lucide-react';
+import { Star, Eye, Calendar, Book, Layers, ChevronLeft, Share2, User, Bell, BellOff, BookOpen, Clock, ArrowRight, Tag, MessageSquare, AlertTriangle, X, CheckCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { handleFirestoreError, OperationType } from '../lib/firebase-utils';
@@ -24,6 +24,23 @@ export default function NovelDetail() {
   const [expandedVolumes, setExpandedVolumes] = useState<Record<string, boolean>>({});
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [showComments, setShowComments] = useState(false);
+  const [showEcchiWarning, setShowEcchiWarning] = useState(true);
+  const [showCopyToast, setShowCopyToast] = useState(false);
+
+  const isEcchiNovel = (n: any) => {
+    if (!n) return false;
+    const tags = [
+      ...(n.genres || []),
+      ...((n as any).categories || []),
+      ...((n as any).tags || [])
+    ]
+      .filter(Boolean)
+      .map((tag: string) => tag.toString().toLowerCase());
+
+    return tags.some(tag => [
+      'إيتشي', 'ecchi', 'هنتاي', 'hentai', 'بالغين', 'adult', '18+', 'r18'
+    ].some(keyword => tag.includes(keyword)));
+  };
 
   useEffect(() => {
     if (id) {
@@ -163,7 +180,8 @@ export default function NovelDetail() {
         await navigator.share(shareData);
       } else {
         await navigator.clipboard.writeText(window.location.href);
-        alert('تم نسخ الرابط!');
+        setShowCopyToast(true);
+        setTimeout(() => setShowCopyToast(false), 3000);
       }
     } catch (err) {
       console.error("Error sharing:", err);
@@ -204,10 +222,26 @@ export default function NovelDetail() {
 
   return (
     <div className="min-h-screen bg-[#212121] text-white selection:bg-primary selection:text-black overflow-x-hidden" dir="rtl">
-      {/* INFO BANNER */}
-      <div className="w-full bg-gradient-to-r from-blue-600 to-blue-500 text-white py-3 px-6 text-center text-sm font-bold border-b-2 border-blue-400">
-        تم تفعيل نظام التعليقات الجديد على التطبيق والموقع قريباً
-      </div>
+      {/* ECCHI BANNER */}
+      <AnimatePresence>
+        {isEcchiNovel(novel) && showEcchiWarning && (
+          <motion.div 
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -20 }}
+            className="w-full bg-red-500/10 border-b border-red-500/20 text-red-100 py-3 px-6 flex items-center justify-center gap-3 text-sm z-50 relative"
+          >
+            <AlertTriangle size={18} className="text-red-400 shrink-0" />
+            <span className="font-bold">تنبيه: هذه الرواية تحتوي على محتوى للكبار قد يشمل إيحاءات أو مشاهد منحرفة. تابع القراءة بحذر.</span>
+            <button 
+              onClick={() => setShowEcchiWarning(false)}
+              className="mr-auto text-red-400 hover:text-white transition-colors"
+            >
+              <X size={18} />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* 1. HERO SECTION: Cinematic Split Layout */}
       <section className="relative w-full pt-20 md:pt-32 pb-12 md:pb-24 overflow-hidden border-b border-white/5">
@@ -226,7 +260,28 @@ export default function NovelDetail() {
 
         <div className="relative z-10 max-w-7xl mx-auto px-6">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-20 items-stretch">
-            
+            {/* Right: Premium Cover Display */}
+            <motion.div 
+              initial={{ opacity: 0, x: -40 }}
+              animate={{ opacity: 1, x: 0 }}
+              className="lg:col-span-4 flex flex-col items-center lg:items-start"
+            >
+              <div className="relative w-full max-w-[320px] aspect-[3/4.5] rounded-[2.5rem] overflow-hidden shadow-[0_50px_100px_-20px_rgba(0,0,0,0.7)] border border-white/10 group">
+                <img src={novel.coverImage} alt={novel.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-1000" />
+                <div className="absolute top-6 left-6">
+                  <span className={`px-4 py-1.5 rounded-full text-[9px] font-black border uppercase tracking-widest backdrop-blur-xl ${getStatusInfo(novel.status || '').color}`}>
+                    {getStatusInfo(novel.status || '').label}
+                  </span>
+                </div>
+              </div>
+
+              {/* Chapter Count */}
+              <div className="mt-8 text-center space-y-2">
+                <div className="text-4xl font-black text-primary">{chapters.length}</div>
+                <div className="text-white/60 font-bold">الفصول</div>
+              </div>
+            </motion.div>
+
             {/* Left: Content & Story */}
             <div className="lg:col-span-8 flex flex-col justify-center space-y-8 md:space-y-12">
               <motion.div 
@@ -321,28 +376,6 @@ export default function NovelDetail() {
                 </div>
               </motion.div>
             </div>
-
-            {/* Right: Premium Cover Display */}
-            <motion.div 
-              initial={{ opacity: 0, x: -40 }}
-              animate={{ opacity: 1, x: 0 }}
-              className="lg:col-span-4 flex flex-col items-center lg:items-end"
-            >
-              <div className="relative w-full max-w-[320px] aspect-[3/4.5] rounded-[2.5rem] overflow-hidden shadow-[0_50px_100px_-20px_rgba(0,0,0,0.7)] border border-white/10 group">
-                <img src={novel.coverImage} alt={novel.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-1000" />
-                <div className="absolute top-6 left-6">
-                  <span className={`px-4 py-1.5 rounded-full text-[9px] font-black border uppercase tracking-widest backdrop-blur-xl ${getStatusInfo(novel.status || '').color}`}>
-                    {getStatusInfo(novel.status || '').label}
-                  </span>
-                </div>
-              </div>
-
-              {/* Chapter Count */}
-              <div className="mt-8 text-center space-y-2">
-                <div className="text-4xl font-black text-primary">{chapters.length}</div>
-                <div className="text-white/60 font-bold">الفصول</div>
-              </div>
-            </motion.div>
           </div>
         </div>
       </section>
@@ -425,25 +458,29 @@ export default function NovelDetail() {
             {/* Comments Section */}
             {novel && (
               <div className="mt-16">
-                {!showComments ? (
-                  <div className="flex justify-center">
-                    <button
-                      onClick={() => setShowComments(true)}
-                      className="px-10 py-5 bg-white/5 border border-white/10 hover:border-primary/30 hover:bg-white/10 text-white font-black text-xs uppercase tracking-widest rounded-2xl shadow-xl transition-all hover:scale-[1.02] active:scale-95 flex items-center gap-3"
-                    >
-                      <MessageSquare size={16} className="text-primary" />
-                      <span>إضافة تعليق / عرض التعليقات</span>
-                    </button>
-                  </div>
-                ) : (
-                  <motion.div
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5 }}
+                <div className="flex justify-center mb-8">
+                  <button
+                    onClick={() => setShowComments(!showComments)}
+                    className="px-10 py-5 bg-white/5 border border-white/10 hover:border-primary/30 hover:bg-white/10 text-white font-black text-xs uppercase tracking-widest rounded-2xl shadow-xl transition-all hover:scale-[1.02] active:scale-95 flex items-center gap-3"
                   >
-                    <Comments />
-                  </motion.div>
-                )}
+                    <MessageSquare size={16} className="text-primary" />
+                    <span>{showComments ? 'إخفاء التعليقات' : 'إضافة تعليق / عرض التعليقات'}</span>
+                  </button>
+                </div>
+
+                <AnimatePresence>
+                  {showComments && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0, y: -20 }}
+                      animate={{ opacity: 1, height: 'auto', y: 0 }}
+                      exit={{ opacity: 0, height: 0, y: -20 }}
+                      transition={{ duration: 0.3 }}
+                      className="overflow-hidden"
+                    >
+                      <Comments />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             )}
           </div>
@@ -512,6 +549,21 @@ export default function NovelDetail() {
         onClose={() => setShowAuthModal(false)}
         message="سجل دخولك الآن لمتابعة رواياتك المفضلة وتلقي إشعارات بأحدث الفصول"
       />
+
+      {/* Copy Toast Notification */}
+      <AnimatePresence>
+        {showCopyToast && (
+          <motion.div 
+            initial={{ opacity: 0, y: 50, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.9 }}
+            className="fixed bottom-10 left-1/2 -translate-x-1/2 z-[110] flex items-center gap-3 bg-white/10 backdrop-blur-xl border border-white/20 px-6 py-4 rounded-full shadow-2xl"
+          >
+            <CheckCircle size={20} className="text-emerald-400" />
+            <span className="text-white font-black text-sm tracking-widest">تم نسخ الرابط بنجاح!</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

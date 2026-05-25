@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Star, Flame, AlertTriangle, X } from 'lucide-react';
+import { Star, Flame } from 'lucide-react';
 import { motion } from 'motion/react';
 import { Novel } from '../types';
 
@@ -53,21 +53,7 @@ export default function NovelCard({ novel }: NovelCardProps) {
     return rawRating > 5 ? Math.min(5, rawRating / 2) : Math.min(5, rawRating);
   };
 
-  const isEcchiNovel = (n: any) => {
-    const tags = [
-      ...(n.genres || []),
-      ...((n as any).categories || []),
-      ...((n as any).tags || [])
-    ]
-      .filter(Boolean)
-      .map((tag: string) => tag.toString().toLowerCase());
 
-    return tags.some(tag => [
-      'إيتشي', 'ecchi', 'هنتاي', 'hentai', 'بالغين', 'adult', '18+', 'r18'
-    ].some(keyword => tag.includes(keyword)));
-  };
-
-  const [showEcchiWarning, setShowEcchiWarning] = useState(true);
 
   const renderRatingStars = (
     size = 10,
@@ -178,26 +164,7 @@ export default function NovelCard({ novel }: NovelCardProps) {
              <span className="text-[9px] font-black text-primary px-3 py-1 rounded-full border border-primary/20 uppercase tracking-[0.2em] bg-primary/5">عرض التفاصيل</span>
           </div>
 
-          {isEcchiNovel(novel) && showEcchiWarning && (
-            <div className="absolute bottom-4 left-4 right-4 z-50 rounded-[8px] border border-red-500/20 bg-red-500/10 p-3 text-right text-xs text-red-100 shadow-xl flex items-start justify-between gap-3">
-              <div className="flex items-start gap-2">
-                <AlertTriangle size={16} className="mt-0.5 text-red-300" />
-                <div className="leading-tight">
-                  هذه الرواية تحتوي على محتوى للكبار قد يشمل إيحاءات أو مشاهد منحرفة. تابع القراءة بحذر.
-                </div>
-              </div>
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  setShowEcchiWarning(false);
-                }}
-                className="text-red-100/80 hover:text-white"
-                aria-label="إخفاء تحذير الإيتشي"
-              >
-                <X size={16} />
-              </button>
-            </div>
-          )}
+
         </div>
       </Link>
     </div>
