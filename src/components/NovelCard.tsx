@@ -44,8 +44,8 @@ export default function NovelCard({ novel }: NovelCardProps) {
     if (isNaN(d.getTime())) return false;
     
     const now = new Date();
-    const fortyEightHoursInMs = 48 * 60 * 60 * 1000;
-    return (now.getTime() - d.getTime()) < fortyEightHoursInMs;
+    const twentyFourHoursInMs = 24 * 60 * 60 * 1000;
+    return (now.getTime() - d.getTime()) < twentyFourHoursInMs;
   };
 
   const normalizeRating = () => {

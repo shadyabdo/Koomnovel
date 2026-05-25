@@ -49,7 +49,7 @@ service cloud.firestore {
                     isValidNovel(incoming()) && 
                     isValidId(novelId);
       
-      allow update: if (isAdmin() && isValidNovel(incoming()) && incoming().diff(existing()).affectedKeys().hasAny(['title', 'description', 'author', 'coverImage', 'status', 'rating', 'genres', 'updatedAt']))
+      allow update: if (isAdmin() && isValidNovel(incoming()))
                     || 
                     // Targeted view increment by anyone (extremely robust checking only affected keys)
                     (incoming().diff(existing()).affectedKeys().hasOnly(['views']));
@@ -66,9 +66,9 @@ service cloud.firestore {
     }
 
     // Keep compatibility for root chapters just in case, but nested is primary
-    match /chapters/{chapterId} {
+    match /{path=**}/chapters/{chapterId} {
       allow read: if true;
-      allow create: if isAdmin() && isValidChapter(incoming()) && isValidId(chapterId) && exists(/databases/$(database)/documents/novels/$(incoming().novelId));
+      allow create: if isAdmin() && isValidChapter(incoming()) && isValidId(chapterId);
       allow update: if isAdmin() && isValidChapter(incoming()) && incoming().novelId == existing().novelId;
       allow delete: if isAdmin();
     }

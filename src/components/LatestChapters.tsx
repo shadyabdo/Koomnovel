@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { collection, collectionGroup, query, orderBy, limit, getDocs, where } from 'firebase/firestore';
+import { collection, collectionGroup, query, orderBy, limit, getDocs, doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Link } from 'react-router-dom';
 import { Clock, BookOpen, ChevronLeft } from 'lucide-react';
@@ -40,8 +40,31 @@ export default function LatestChapters() {
           };
         }).filter(Boolean) as any[];
 
+        // Get unique novel IDs
+        const novelIds = Array.from(new Set(data.map(c => c.novelId)));
+        
+        // Fetch titles and covers for these novels
+        const novelsData: Record<string, any> = {};
+        await Promise.all(novelIds.map(async (id) => {
+          if (!id) return;
+          const nSnap = await getDoc(doc(db, 'novels', id as string));
+          if (nSnap.exists()) {
+            const d = nSnap.data();
+            novelsData[id as string] = {
+              title: d.name || d.title || 'رواية',
+              coverImage: (d.coverImages && Array.isArray(d.coverImages)) ? d.coverImages[0] : d.coverImage
+            };
+          }
+        }));
+
+        const finalData = data.map(c => ({
+          ...c,
+          novelTitle: novelsData[c.novelId]?.title || 'رواية غير معروفة',
+          novelCover: novelsData[c.novelId]?.coverImage
+        }));
+
         // Sort in memory and unique by ID
-        const uniqueData = Array.from(new Map(data.map(c => [c.id, c])).values());
+        const uniqueData = Array.from(new Map(finalData.map(c => [c.id, c])).values());
         uniqueData.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
         
         setChapters(uniqueData.slice(0, 12));
@@ -56,8 +79,8 @@ export default function LatestChapters() {
 
   const isRecent = (date: Date) => {
     const now = new Date();
-    const fortyEightHoursInMs = 48 * 60 * 60 * 1000;
-    return (now.getTime() - date.getTime()) < fortyEightHoursInMs;
+    const twentyFourHoursInMs = 24 * 60 * 60 * 1000;
+    return (now.getTime() - date.getTime()) < twentyFourHoursInMs;
   };
 
   if (loading) {
@@ -86,35 +109,41 @@ export default function LatestChapters() {
         <Link
           key={`${chapter.id}-${idx}`}
           to={`/novel/${chapter.novelId}/reader/${chapter.id}`}
-          className="group relative flex items-center p-4 bg-white/[0.03] border border-white/5 rounded-2xl hover:border-primary/30 hover:bg-white/[0.06] transition-all duration-300 overflow-hidden"
+          className="group relative flex items-center p-3 bg-white/[0.03] border border-white/5 rounded-[1.2rem] hover:border-primary/30 hover:bg-white/[0.06] transition-all duration-300 overflow-hidden"
           dir="rtl"
         >
           {/* Decorative background element */}
           <div className="absolute -left-4 -top-4 w-12 h-12 bg-primary/10 blur-2xl rounded-full group-hover:bg-primary/20 transition-colors duration-500" />
           
-          <div className="w-12 h-12 flex-shrink-0 bg-white/5 rounded-xl border border-white/10 flex items-center justify-center text-white/40 group-hover:text-primary group-hover:bg-primary/10 group-hover:border-primary/20 transition-all duration-300 shadow-inner">
-            <BookOpen size={22} />
+          {/* Novel Cover Image */}
+          <div className="w-14 h-16 rounded-xl overflow-hidden border border-white/10 shrink-0 relative shadow-lg">
+            <img src={chapter.novelCover} alt={chapter.novelTitle} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+            <div className="absolute top-0 right-0 bg-black/70 text-white text-[9px] px-1.5 py-0.5 rounded-bl-lg font-black backdrop-blur-md border-b border-l border-white/10">
+              #{chapter.chapterNumber || chapter.order || ''}
+            </div>
           </div>
           
-          <div className="flex-1 px-4 min-w-0">
-            <h4 className="font-bold text-white/90 group-hover:text-white transition-colors text-sm truncate leading-snug">
+          <div className="flex-1 px-3 min-w-0 flex flex-col justify-center">
+            <h4 className="font-bold text-white/90 group-hover:text-white transition-colors text-sm truncate leading-snug mb-1">
               {chapter.title || `فصل ${chapter.chapterNumber || chapter.order || ''}`}
             </h4>
-            <div className="flex items-center gap-3 mt-1.5 opacity-60">
-              <span className="text-[10px] font-medium flex items-center gap-1.5 text-white/70">
+            <div className="flex flex-wrap items-center gap-2 opacity-80">
+              <span className="text-[9px] font-black text-primary bg-primary/10 px-1.5 py-0.5 rounded uppercase tracking-widest truncate max-w-[100px] border border-primary/20">
+                {chapter.novelTitle}
+              </span>
+              
+              <span className="text-[10px] font-medium flex items-center gap-1 text-white/70">
                 <Clock size={10} className="text-primary/70" />
                 {chapter.updatedAt.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })}
               </span>
-              <div className="h-1 w-1 rounded-full bg-white/20" />
-              {isRecent(chapter.updatedAt) ? (
-                <span className="text-[10px] font-black text-emerald-400 uppercase tracking-tight animate-pulse">جديد</span>
-              ) : (
-                <span className="text-[10px] font-black text-primary uppercase tracking-tight">تحديث جديد</span>
+              
+              {isRecent(chapter.updatedAt) && (
+                <span className="text-[9px] font-black text-emerald-400 uppercase tracking-tight animate-pulse border border-emerald-400/20 bg-emerald-400/10 px-1.5 py-0.5 rounded">جديد</span>
               )}
             </div>
           </div>
 
-          <div className="w-8 h-8 rounded-full border border-white/5 bg-white/5 flex items-center justify-center text-white/30 group-hover:bg-primary group-hover:text-[#212121] group-hover:border-primary transition-all duration-300">
+          <div className="w-8 h-8 shrink-0 rounded-full border border-white/5 bg-white/5 flex items-center justify-center text-white/30 group-hover:bg-primary group-hover:text-[#212121] group-hover:border-primary transition-all duration-300 z-10">
             <ChevronLeft size={16} />
           </div>
         </Link>

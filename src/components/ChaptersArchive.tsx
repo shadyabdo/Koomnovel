@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { collectionGroup, query, orderBy, limit, getDocs, collection, doc, getDoc } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Link, useParams } from 'react-router-dom';
-import { Clock, BookOpen, ChevronLeft, ArrowRight, Star, Eye } from 'lucide-react';
+import { Clock, BookOpen, ChevronLeft, ArrowRight, Star, Eye, Home } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
@@ -139,8 +139,8 @@ export default function ChaptersArchive() {
 
   const isRecent = (date: Date) => {
     const now = new Date();
-    const fortyEightHoursInMs = 48 * 60 * 60 * 1000;
-    return (now.getTime() - date.getTime()) < fortyEightHoursInMs;
+    const twentyFourHoursInMs = 24 * 60 * 60 * 1000;
+    return (now.getTime() - date.getTime()) < twentyFourHoursInMs;
   };
 
   return (
@@ -175,7 +175,7 @@ export default function ChaptersArchive() {
             </div>
             <Link to={`/novel/${novel.id}`} className="inline-flex items-center gap-2 mt-6 text-primary hover:text-white transition-colors">
                <span className="text-[10px] font-black uppercase tracking-widest">العودة لصفحة الرواية</span>
-               <ArrowRight size={14} />
+               <Home size={14} />
             </Link>
           </div>
         </motion.div>
@@ -232,35 +232,47 @@ export default function ChaptersArchive() {
                    <Link
                      key={`${chapter.id}-${idx}`}
                      to={`/novel/${chapter.novelId}/reader/${chapter.id}`}
-                     className="group relative flex items-center p-5 bg-white/[0.03] border border-white/5 rounded-[1.5rem] hover:border-primary/30 hover:bg-white/[0.06] transition-all duration-500 overflow-hidden"
+                     className="group relative flex items-center p-4 bg-white/[0.03] border border-white/5 rounded-[1.5rem] hover:border-primary/30 hover:bg-white/[0.06] transition-all duration-500 overflow-hidden"
                    >
-                     {/* Chapter UI stays mostly the same but maybe a bit smaller if grouped */}
-                     <div className="w-14 h-14 bg-white/5 border border-white/10 rounded-2xl flex items-center justify-center text-white/40 group-hover:bg-primary/10 group-hover:text-primary group-hover:border-primary/30 transition-all duration-500 shadow-inner">
-                       <BookOpen size={28} />
+                     {/* Novel Cover Image */}
+                     <div className="w-16 h-20 md:w-20 md:h-24 rounded-xl overflow-hidden border border-white/10 shrink-0 relative shadow-lg">
+                       <img src={group.novelCover || chapter.novelCover || novel?.coverImage} alt={group.novelTitle || novel?.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500" />
+                       <div className="absolute top-0 right-0 bg-black/70 text-white text-[10px] md:text-xs px-2 py-1 rounded-bl-xl font-black backdrop-blur-md border-b border-l border-white/10">
+                         #{chapter.chapterNumber || chapter.order || ''}
+                       </div>
                      </div>
                      
-                     <div className="flex-1 px-6 min-w-0">
-                       <h3 className="font-bold text-white/90 group-hover:text-white transition-colors text-lg tracking-tight leading-tight truncate">
-                         {chapter.title || `فصل ${chapter.order || chapter.chapterNumber || ''}`}
+                     <div className="flex-1 px-4 md:px-6 min-w-0">
+                       <h3 className="font-bold text-white/90 group-hover:text-white transition-colors text-base md:text-lg tracking-tight leading-tight truncate mb-2">
+                         {chapter.title || `فصل ${chapter.chapterNumber || chapter.order || ''}`}
                        </h3>
-                       <div className="flex items-center gap-4 mt-2 opacity-60">
-                         <span className="text-xs font-medium text-white/60 flex items-center gap-2">
-                           <Clock size={14} className="text-primary/70" />
+                       <div className="flex flex-wrap items-center gap-3 opacity-80">
+                         {/* Volume or Novel Name */}
+                         {chapter.volume ? (
+                           <span className="text-[10px] font-black text-white/60 bg-white/10 px-2 py-0.5 rounded uppercase tracking-widest border border-white/5">
+                             مجلد {chapter.volume}
+                           </span>
+                         ) : (!novelId) ? (
+                           <span className="text-[10px] font-black text-primary bg-primary/10 px-2 py-0.5 rounded uppercase tracking-widest truncate max-w-[120px] border border-primary/20">
+                             {group.novelTitle || chapter.novelTitle}
+                           </span>
+                         ) : null}
+
+                         <span className="text-xs font-medium text-white/50 flex items-center gap-1.5">
+                           <Clock size={12} className="text-primary/70" />
                            {chapter.updatedAt.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short', year: 'numeric' })}
                          </span>
-                         <div className="h-1.5 w-1.5 rounded-full bg-white/20" />
-                         {isRecent(chapter.updatedAt) ? (
-                           <span className="text-[10px] font-black text-emerald-400 uppercase tracking-widest animate-pulse">جديد</span>
-                         ) : (
-                           <span className="text-[10px] font-black text-primary uppercase tracking-[0.1em] px-2 py-0.5 rounded bg-primary/5 border border-primary/10">تحديث أخير</span>
+                         
+                         {isRecent(chapter.updatedAt) && (
+                           <span className="text-[10px] font-black text-emerald-400 uppercase tracking-widest animate-pulse border border-emerald-400/20 bg-emerald-400/10 px-2 py-0.5 rounded">جديد</span>
                          )}
                        </div>
                      </div>
 
-                     <div className="flex items-center gap-4 pr-2">
-                        <span className="hidden sm:inline text-[10px] font-black text-white/30 group-hover:text-primary transition-colors uppercase tracking-[0.2em]">اقرأ الآن</span>
+                     <div className="flex items-center gap-3 pl-2 shrink-0">
+                        <span className="hidden sm:inline text-[10px] font-black text-white/30 group-hover:text-primary transition-colors uppercase tracking-[0.2em]">اقرأ</span>
                         <div className="w-10 h-10 rounded-full bg-white/5 border border-white/5 flex items-center justify-center text-white/20 group-hover:bg-primary group-hover:text-[#212121] group-hover:border-primary transition-all duration-500 transform group-hover:-translate-x-1">
-                           <ChevronLeft size={20} />
+                           <ChevronLeft size={18} />
                         </div>
                      </div>
                    </Link>

@@ -401,7 +401,7 @@ export default function NovelDetail() {
 
             <div className="space-y-6">
               {volumeGroups.map((group, idx) => (
-                <div key={idx} className="space-y-4 bg-white/[0.01] border border-white/5 rounded-[2.5rem] overflow-hidden">
+                <div key={idx} className="space-y-4 bg-white/[0.01] border border-white/5 rounded-xl overflow-hidden">
                   <button 
                     onClick={() => toggleVolume(group.title)}
                     className="w-full flex items-center justify-between p-8 hover:bg-white/[0.02] transition-colors"
@@ -436,7 +436,7 @@ export default function NovelDetail() {
                             <Link 
                               key={chapter.id}
                               to={`/novel/${novel.id}/reader/${chapter.id}`}
-                              className="group flex items-center justify-between p-6 bg-white/[0.02] border border-white/5 rounded-[2rem] hover:bg-white/[0.05] hover:border-primary/20 transition-all"
+                              className="group flex items-center justify-between p-6 bg-white/[0.02] border border-white/5 rounded-lg hover:bg-white/[0.05] hover:border-primary/20 transition-all"
                             >
                               <div className="flex items-center gap-4">
                                 <span className="w-10 h-10 rounded-full border border-white/5 flex items-center justify-center text-[10px] font-black text-white/20 group-hover:text-primary group-hover:border-primary/40 transition-all">
