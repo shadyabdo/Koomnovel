@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Flame, Star, Clock, Filter, BookOpen, ChevronRight, ChevronLeft } from 'lucide-react';
+import { Flame, Star, Clock, Filter, BookOpen, ChevronRight, ChevronLeft, Info } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
 import { db } from '../lib/firebase';
@@ -56,6 +56,25 @@ export default function Home() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 md:px-6 py-8 md:py-12" dir="rtl">
+      {/* Disclaimer Banner */}
+      <div className="max-w-5xl mx-auto mb-10 px-2 md:px-0">
+        <div className="relative overflow-hidden bg-gradient-to-r from-[#2a2a2a] via-[#333333] to-[#2a2a2a] border border-primary/30 rounded-2xl p-4 md:p-5 flex items-center justify-center gap-4 md:gap-5 shadow-[0_0_30px_rgba(255,255,255,0.02)]">
+          {/* Subtle top highlight */}
+          <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
+          
+          <div className="relative z-10 bg-primary/10 p-2 md:p-2.5 rounded-xl shrink-0 border border-primary/20 shadow-inner">
+             <Info size={22} className="text-primary drop-shadow-[0_0_10px_rgba(255,215,0,0.5)]" />
+          </div>
+          <p className="relative z-10 text-white font-black text-xs md:text-sm text-center tracking-widest leading-relaxed drop-shadow-md uppercase">
+            هذه مدونة شخصية وليست تابعة لأي نشاط تجاري بأي شكل من الأشكال
+          </p>
+          
+          {/* Background glows */}
+          <div className="absolute -right-8 -top-8 w-24 h-24 bg-primary/20 blur-[40px] rounded-full" />
+          <div className="absolute -left-8 -bottom-8 w-24 h-24 bg-primary/20 blur-[40px] rounded-full" />
+        </div>
+      </div>
+
       <div className="flex justify-start mb-6 max-w-5xl mx-auto">
         <h2 className="text-xl md:text-2xl font-black text-white/90 font-sans border-r-4 border-white pr-4">إختيار المحرر</h2>
       </div>
