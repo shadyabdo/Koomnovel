@@ -23,7 +23,6 @@
     "motion": "^12.23.24",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
-    "react-google-login": "^5.2.2",
     "react-helmet-async": "^3.0.0",
     "react-router-dom": "^7.15.1",
     "tailwind-merge": "^3.6.0",
