@@ -19,7 +19,7 @@ const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 
 const firestoreOptions = {
-  cache: persistentLocalCache({
+  localCache: persistentLocalCache({
     cacheSizeBytes: CACHE_SIZE_UNLIMITED,
     tabManager: persistentMultipleTabManager(),
   }),
